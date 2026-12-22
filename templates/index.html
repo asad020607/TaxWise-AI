@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172c">
+  <meta name="description" content="TaxWise AI helps you estimate Indian income tax and explore tax-saving options.">
+  <title>TaxWise AI — Intelligent Tax Saving Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="TaxWise AI home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 22.8 13.7 16 18 20.3 26 11.8M18.5 11.8H26v7.5"/></svg></span>
+        <span class="brand-copy"><strong>taxwise<span>ai</span></strong><small>PERSONAL TAX INTELLIGENCE</small></span>
+      </a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview" data-section="overview"><span class="nav-icon">⌂</span> Overview</a>
+        <a class="nav-link" href="#calculator" data-section="calculator"><span class="nav-icon">▤</span> Tax calculator</a>
+        <a class="nav-link" href="#simulator" data-section="simulator"><span class="nav-icon">◈</span> Savings simulator</a>
+        <a class="nav-link" href="#advisor" data-section="advisor"><span class="nav-icon">✳</span> AI tax advisor <span class="nav-new">AI</span></a>
+        <a class="nav-link" href="#reports" data-section="reports"><span class="nav-icon">▧</span> Reports & history</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="advisor-mini">
+          <div class="sparkle">✦</div>
+          <strong>A clearer view of tax.</strong>
+          <p>Make informed decisions with a transparent estimate.</p>
+          <a href="#advisor">Meet your AI advisor <span>↗</span></a>
+        </div>
+        <div class="profile">
+          <span class="avatar">TW</span>
+          <span><strong>Personal workspace</strong><small>Private on this device</small></span>
+          <span class="profile-dots">•••</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="currentPage">Overview</strong></div>
+        <div class="top-actions">
+          <span class="secure-label"><span class="secure-dot"></span> Your data stays local</span>
+          <button class="icon-button" id="resetButton" title="Clear the current estimate" aria-label="Reset current estimate">↻</button>
+          <span class="top-avatar">TW</span>
+        </div>
+      </header>
+
+      <div class="page-wrap">
+        <section class="page-section" id="overview">
+          <div class="welcome-row">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL TAX DASHBOARD</div>
+              <h1>Make your money <span>work smarter.</span></h1>
+              <p class="page-intro">A clearer picture of your taxes starts with a few details.</p>
+            </div>
+            <button class="button button-primary" id="demoButton"><span>✦</span> Explore with demo data <span class="button-arrow">↗</span></button>
+          </div>
+          <div class="notice-banner" id="rulesNotice">
+            <span class="notice-icon">i</span>
+            <div><strong>Transparent estimates, never a guess disguised as advice.</strong><span>FY 2025–26 rules remain unverified demo rules. FY 2026–27 values are placeholders copied from FY 2025–26, not verified rates.</span></div>
+            <a href="#calculator">View assumptions <span>↗</span></a>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card metric-income">
+              <div class="metric-heading"><span>Annual income</span><span class="metric-icon">₹</span></div>
+              <div class="metric-value" id="incomeMetric">—</div>
+              <div class="metric-foot"><span class="metric-dot"></span><span id="incomeFoot">Enter income to get started</span></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-heading"><span>Estimated tax</span><span class="metric-icon violet-icon">◉</span></div>
+              <div class="metric-value" id="taxMetric">—</div>
+              <div class="metric-foot"><span class="metric-dot violet-dot"></span><span>Lower of the two regime estimates</span></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-heading"><span>Potential tax savings</span><span class="metric-icon green-icon">↗</span></div>
+              <div class="metric-value" id="savingsMetric">—</div>
+              <div class="metric-foot"><span class="metric-dot green-dot"></span><span id="savingsFoot">Compare both regimes</span></div>
+            </article>
+            <article class="metric-card regime-card">
+              <div class="metric-heading"><span>Lower-tax estimate</span><span class="metric-icon blue-icon">⌁</span></div>
+              <div class="regime-value" id="regimeMetric">Not calculated</div>
+              <div class="metric-foot"><span class="metric-dot blue-dot"></span><span>Based on details you provide</span></div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div><h2>Regime comparison</h2><p>Estimated liability by tax regime</p></div>
+                <span class="period-pill" id="yearPill">FY 2025-26</span>
+              </div>
+              <div class="chart-area"><canvas id="comparisonChart" aria-label="Tax regime comparison chart"></canvas><div class="chart-empty" id="chartEmpty">Your comparison will appear here after a calculation.</div></div>
+              <div class="chart-legend"><span><i class="legend-violet"></i> Old regime</span><span><i class="legend-blue"></i> New regime</span></div>
+            </article>
+            <article class="panel insight-panel">
+              <div class="panel-header"><div><h2>Your tax snapshot</h2><p>A quick look at this estimate</p></div><span class="insight-glyph">✦</span></div>
+              <div class="snapshot-placeholder" id="snapshotEmpty"><div class="snapshot-art">✧</div><strong>Start with your income</strong><span>We’ll map out your two regime estimates and show where to focus.</span><a href="#calculator" class="text-link">Calculate my tax <span>→</span></a></div>
+              <div class="snapshot-result hidden" id="snapshotResult"></div>
+              <div class="fineprint">Estimates are for educational planning only.</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section section-block" id="calculator">
+          <div class="section-title-row">
+            <div><div class="eyebrow"><span class="eyebrow-line"></span> PLAN WITH CLARITY</div><h2>Tax calculator</h2><p>Compare an estimated liability under both regimes.</p></div>
+            <span class="section-step"><span>01</span> ESTIMATE</span>
+          </div>
+          <div class="calculator-layout">
+            <form class="panel calculator-form" id="calculatorForm" novalidate>
+              <div class="form-section-head"><span class="step-number">1</span><div><h3>Your income</h3><p>Amounts in Indian rupees (₹)</p></div></div>
+              <label class="field-label" for="annualIncome">Annual salary income <span class="required">*</span></label>
+              <div class="input-wrap"><span class="input-prefix">₹</span><input id="annualIncome" name="annual_income" inputmode="numeric" placeholder="e.g. 1,200,000" required><span class="input-suffix">PER YEAR</span></div>
+              <div class="field-hint">Before deductions. Salary-only planning estimate.</div>
+              <label class="eligibility-check"><input id="under60Confirmed" type="checkbox"><span>Confirm the taxpayer is a <strong>resident individual under 60</strong>. Old-regime slabs for age 60+ are not supported.</span></label>
+              <label class="field-label field-gap" for="financialYear">Financial year</label>
+              <div class="select-wrap"><select id="financialYear" name="financial_year">{% for year in years %}<option value="{{ year }}" {% if loop.first %}selected{% endif %}>{{ year }} · AY {{ '2026-27' if loop.first else '2027-28' }} · {{ 'UNVERIFIED PLACEHOLDER' if year == 'FY 2026-27' else 'DEMO' }}</option>{% endfor %}</select><span class="select-chevron">⌄</span></div>
+              <div class="form-divider"></div>
+              <div class="form-section-head"><span class="step-number">2</span><div><h3>Eligible deductions</h3><p>Enter only amounts you can substantiate</p></div></div>
+              <div class="deduction-grid">
+                <div><label class="field-label" for="deduction80c">Section 80C</label><div class="input-wrap"><span class="input-prefix">₹</span><input id="deduction80c" inputmode="numeric" placeholder="0"><span class="input-suffix">MAX ₹1.5L</span></div><div class="field-hint">Eligible investments / payments</div></div>
+                <div><label class="field-label" for="deduction80d">Section 80D</label><div class="input-wrap"><span class="input-prefix">₹</span><input id="deduction80d" inputmode="numeric" placeholder="0"><span class="input-suffix">MAX ₹25K*</span></div><div class="field-hint">Non-senior self/family only; parent premiums not included</div></div>
+                <div><label class="field-label" for="deductionNps">NPS · 80CCD(1B)</label><div class="input-wrap"><span class="input-prefix">₹</span><input id="deductionNps" inputmode="numeric" placeholder="0"><span class="input-suffix">MAX ₹50K</span></div><div class="field-hint">Eligible self-contribution</div></div>
+                <div><label class="field-label" for="hraExemption">HRA exemption</label><div class="input-wrap"><span class="input-prefix">₹</span><input id="hraExemption" inputmode="numeric" placeholder="0"></div><div class="field-hint">Enter your independently calculated eligible amount</div></div>
+              </div>
+              <p class="eligibility-note"><span>ⓘ</span><span><strong>Planning note — this does not block calculation.</strong> These entered deductions apply only to the old-regime estimate. HRA eligibility is not calculated; this app does not check rent, salary, or city conditions. The 80D cap excludes parent premiums and senior-citizen limits.</span></p>
+              <label class="eligibility-check"><input id="npsContributionsDistinct" type="checkbox"><span>If entering both 80C and NPS 80CCD(1B), confirm they are <strong>separate eligible contributions</strong> and the 80C claim excludes the same NPS payment. This app cannot verify documents.</span></label>
+              <div class="scope-warning"><strong>Employer NPS not included:</strong> eligible employer contributions under 80CCD(2) are not modeled and may change the new-regime estimate.</div>
+              <div class="form-error hidden" id="formError" role="alert"></div>
+              <button class="button button-primary calculate-button" id="calculateButton" type="submit"><span>Calculate my tax</span><span class="button-arrow">→</span></button>
+            </form>
+            <aside class="panel assumptions-card">
+              <div class="assumptions-symbol">◎</div><h3>What this estimate includes</h3>
+              <ul><li><span>✓</span> Old vs new regime comparison</li><li><span>✓</span> Applicable standard deduction assumptions</li><li><span>✓</span> Cess, rebate and configured surcharge logic</li><li><span>✓</span> Itemised estimates for both regimes</li></ul>
+              <div class="assumption-alert"><strong>Assumptions matter</strong><p>Resident individual, salary income only. No capital gains, other income, special-rate income, tax credits or age-specific slab benefits.</p></div>
+              <div class="source-row"><span class="source-lock">◇</span><span>Rules status<br><strong>Configurable demo rules</strong></span></div>
+            </aside>
+          </div>
+          <div class="panel result-panel hidden" id="resultPanel" aria-live="polite"></div>
+        </section>
+
+        <section class="page-section section-block" id="simulator">
+          <div class="section-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> EXPLORE YOUR OPTIONS</div><h2>Savings simulator</h2><p>See how eligible old-regime deductions could change your estimate.</p></div><span class="section-step"><span>02</span> SIMULATE</span></div>
+          <div class="panel simulator-panel">
+            <div class="simulator-copy"><span class="simulator-icon">◈</span><h3>Adjust your deduction mix</h3><p>Move a slider to explore an amount. Results are estimates and depend on actual eligibility and evidence.</p>
+              <div class="slider-field"><div class="slider-label"><label for="sim80c">80C eligible amount</label><strong id="sim80cValue">₹0</strong></div><input id="sim80c" type="range" min="0" max="150000" step="5000" value="0"></div>
+              <div class="slider-field"><div class="slider-label"><label for="simNps">NPS 80CCD(1B)</label><strong id="simNpsValue">₹0</strong></div><input id="simNps" type="range" min="0" max="50000" step="2500" value="0"></div>
+            </div>
+            <div class="sim-result"><span class="sim-result-label">ESTIMATED OLD-REGIME TAX</span><div class="sim-tax" id="simTax">—</div><span class="sim-result-copy" id="simTaxCopy">Calculate your tax first to start simulating.</span><div class="sim-delta" id="simDelta"></div></div>
+          </div>
+        </section>
+
+        <section class="page-section section-block" id="advisor">
+          <div class="section-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> TAX KNOWLEDGE, MADE HUMAN</div><h2>Your AI tax advisor</h2><p>Ask a question and get straightforward, cautious guidance.</p></div><span class="advisor-status"><i></i> ADVISOR READY</span></div>
+          <div class="panel advisor-panel">
+            <div class="advisor-chat" id="advisorChat"><div class="advisor-message"><span class="advisor-avatar">✦</span><div><span class="message-label">TAXWISE ADVISOR <small>GENERAL GUIDANCE</small></span><p>Hi there. I can explain your estimate, compare the two regimes, or point out tax-planning topics worth checking. What’s on your mind?</p></div></div></div>
+            <form id="advisorForm" class="advisor-input-row"><input id="advisorQuestion" maxlength="1200" placeholder="Ask a tax-related question…" aria-label="Your tax question" required><button class="button button-primary" type="submit">Ask <span>→</span></button></form>
+            <div class="suggested-questions"><span>TRY ASKING</span><button type="button" data-question="Which tax regime may suit my estimate?">Which regime suits me?</button><button type="button" data-question="What deductions should I check eligibility for?">What deductions should I check?</button><button type="button" data-question="Explain Section 80C simply">Explain 80C simply</button></div>
+            <div class="advisor-disclaimer">General educational guidance only · Not verified tax advice · Always confirm rules and personal eligibility</div>
+          </div>
+        </section>
+
+        <section class="page-section section-block" id="reports">
+          <div class="section-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR PLANNING, IN ONE PLACE</div><h2>Reports & history</h2><p>Your calculations are stored locally in this app’s SQLite database.</p></div><button class="button button-secondary" id="refreshHistory">↻ Refresh</button></div>
+          <div class="panel history-panel"><div class="history-head"><span>FINANCIAL YEAR</span><span>ANNUAL INCOME</span><span>LOWER EST. TAX</span><span>CREATED</span><span></span></div><div id="historyRows"><div class="history-empty">Your saved calculations will appear here.</div></div></div>
+        </section>
+        <footer class="footer"><a class="footer-brand" href="#overview">taxwise<span>ai</span></a><span>Designed for clearer decisions. Not a substitute for professional tax advice.</span><a href="https://www.incometax.gov.in/" target="_blank" rel="noopener noreferrer">Income Tax Department ↗</a></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
