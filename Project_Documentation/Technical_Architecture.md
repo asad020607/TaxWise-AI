@@ -49,6 +49,8 @@ Validates the supported resident-under-60 scope and amounts; enforces configured
 
 Entered 80C, 80D, HRA, and self-NPS 80CCD(1B) amounts are applied to the old-regime estimate only. The new-regime estimate uses its configured standard deduction. Employer NPS 80CCD(2) is not modelled. HRA and personal eligibility are not derived from source documents.
 
+At a high level, the engine obtains the selected rule set, validates the requested profile and deduction inputs, computes taxable income for each regime, applies the configured slab/rebate/surcharge/cess logic, and compares the resulting totals. The recommended regime is the one with the lower calculated total; equal totals resolve to the new-regime label in the current implementation. This comparison reports the configured estimates and is not an official tax determination.
+
 ### `database.py`
 
 Uses Flask’s application-context `g` to create/reuse a SQLite connection and closes it at context teardown. The `calculations` table stores:
@@ -62,9 +64,17 @@ Uses Flask’s application-context `g` to create/reuse a SQLite connection and c
 
 The database file is configured at `instance/taxwise.sqlite3` by default.
 
+The `/api/calculate` handler inserts a row only after a successful calculation. The result JSON stored with the row contains the estimate needed to load history and generate a report. `/api/preview` does not write a row. The UI reset action is client-side and does not clear this table.
+
 ### `services/advisor.py`
 
 Provides built-in, rule-cautious guidance when no provider key is set. If `OPENAI_API_KEY` exists, it makes a server-side request to the configured OpenAI-compatible chat-completions endpoint. Optional environment settings are `OPENAI_BASE_URL` and `OPENAI_MODEL`. The service is separate from calculation logic.
+
+The Flask route accepts a non-empty question up to 1,200 characters. The built-in response uses simple topic matching for deduction/saving, regime, and general questions; it may include the current estimate’s recommendation and difference when calculation context is supplied. For the optional provider, the service sends the question and a bounded JSON representation of the calculation context, uses a request timeout, and returns the provider answer or an explicit error. The frontend displays the source label returned by the service.
+
+### PDF report generation
+
+PDF construction is implemented in the `/api/report/<id>` route in `app.py`, rather than a separate report module. The route looks up the saved calculation, imports ReportLab when needed, writes a formatted A4 report to an in-memory buffer, and returns it as an attachment. The report presents income and deduction inputs, standard deductions, taxable income and total estimated tax for both regimes, potential difference, lower-estimate regime, planning topics, rule status, and disclaimer. If the record does not exist, the route returns 404; if ReportLab is unavailable, it returns 503.
 
 ## 4. Browser modules
 
@@ -95,9 +105,20 @@ Builds API request payloads from the form, provides client-side checks for the u
 
 **Calculation flow:** Browser form → `/api/calculate` → `calculate_tax()` → JSON result plus SQLite insert → dashboard cards/chart/detail view. The simulator follows the same engine through `/api/preview`, omitting the database insert. A report route retrieves a saved result and builds a PDF in memory.
 
+### Request and response boundaries
+
+- Calculation and preview inputs are JSON objects containing `annual_income`, `financial_year`, `under_60`, a `deductions` object, and (when applicable) `nps_contributions_distinct`.
+- Calculation validation failures return JSON error messages with HTTP 400. A successful calculation returns the estimate and saved record ID.
+- The advisor route accepts `question` and optional calculation context. Invalid question lengths return HTTP 400; provider failures are logged and surfaced as HTTP 502.
+- History returns a bounded list of serialized records; the requested limit is constrained by the route.
+- Report requests require an existing integer calculation ID.
+- The health route reports application status, database connectivity, and configured years. The rules route returns a selected ruleset or a validation error for an unsupported year.
+
 ## 6. Persistence and external services
 
 Only successful `/api/calculate` submissions create history rows. Reset affects browser state and does not delete database history. The advisor does not contact an external service unless `OPENAI_API_KEY` is configured; when enabled, the advisor question and supplied estimate context are sent to the configured provider. The provider key stays server-side.
+
+Chart.js and the selected web fonts are loaded by the browser from external CDNs. The Flask application serves the core HTML, CSS, JavaScript, and API locally, but chart rendering and those fonts may depend on network access. The tax engine and PDF route do not depend on the advisor provider.
 
 ## 7. Runtime and verification
 
@@ -110,3 +131,4 @@ Install dependencies with `python -m pip install -r requirements.txt` and start 
 - Aggregate deduction inputs cannot prove eligibility or detect source-document overlap; the separate-contribution checkbox is a user attestation.
 - The optional AI service can provide general guidance but must never become the source of calculated tax values.
 - Chart.js is loaded from a CDN, so chart rendering requires access to that asset; core calculation and backend routes are local.
+- There is no authentication or per-user data partitioning. The default development server and SQLite setup are for local demonstration and are not configured as a hardened public service.
