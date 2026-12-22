@@ -1,51 +1,150 @@
-# TaxWise AI — Intelligent Tax Saving Assistant
+# TaxWise AI
+## Intelligent Tax Saving Assistant
 
-TaxWise AI is a local-first Indian salary-tax planning demo built with Flask, SQLite, HTML/CSS/JavaScript and Chart.js. It compares old- and new-regime estimates, saves calculation history, creates PDF reports and offers a cautious built-in advisor that works without an API key.
+TaxWise AI is a local-first web application for exploring Indian salary-tax estimates. It compares old- and new-regime estimates, helps users examine selected deduction scenarios, and presents the results through an interactive dashboard. The project demonstrates a full-stack application built with Python, Flask, SQLite, HTML, CSS, and JavaScript.
 
-## Important tax-rules notice
+> **Academic project notice:** TaxWise AI is an educational tax-planning demonstrator. Its configured tax rules are marked as demo or unverified and must not be treated as official tax calculations, legal advice, or a substitute for filing guidance from a qualified professional.
 
-Tax slabs, rebates, cess, surcharge and deduction limits are isolated in `tax_engine/rules.py`. The configured years are intentionally marked **configurable demo rules — official rate verification pending**. The official Income Tax Department page linked by the app provides AY 2026–27 taxpayer guidance but does not publish the rate tables used here; the rates are therefore not presented as verified official calculations. FY 2026–27 values are explicitly placeholders. Confirm current legislation, notifications and individual eligibility with the Income Tax Department or a qualified tax professional before relying on an estimate or filing a return.
+## Problem Statement
 
-The calculator independently computes tax and requires confirmation that the taxpayer is a resident individual under 60; senior and very-senior old-regime slab schedules are not supported. It assumes salary income only and does not account for capital gains, other income, special-rate income, tax credits, or the user's full eligibility profile. The Section 80D input is capped at the configured non-senior self/family amount and excludes parent premiums and senior-citizen limits. HRA is an amount the user must independently assess; the app does not calculate or validate it against rent, salary or city-specific rules. Eligible employer NPS contributions under 80CCD(2) are not modeled and may change the new-regime estimate.
+Taxpayers may find it difficult to compare tax regimes, understand the effect of deductions, and organize an estimate in a clear format. This project provides a single interface for entering salary and selected deductions, comparing illustrative regime results, and reviewing the assumptions behind those results.
 
-The app rounds computed total income to the nearest ₹10 and final tax payable to the nearest rupee. When both 80C and NPS 80CCD(1B) amounts are entered, the user must confirm they are separate eligible contributions; the app cannot inspect supporting documents and cannot independently detect a misdeclared overlap. Enter only the amount not claimed again under 80C in the 80CCD(1B) field.
+## Project Objectives
 
-## Run locally
+- Build a responsive, polished tax-planning interface using standard web technologies.
+- Implement an independent Python tax engine with configurable, year-specific rules.
+- Compare illustrative old- and new-regime estimates and show a potential lower-tax option.
+- Let users preview the impact of eligible deduction inputs.
+- Persist saved calculations locally and make them available as history and PDF reports.
+- Provide general tax education through a built-in advisor, with optional server-side AI integration.
+- Communicate limitations and rule-verification status clearly.
 
-From the project directory, create and activate a virtual environment, install dependencies, and start Flask:
+## Key Features
+
+- **Dashboard:** Summary cards, regime comparison, and interactive charts.
+- **Tax calculator:** Salary income, financial-year selection, selected deduction inputs, validation, and an itemized regime comparison.
+- **Deduction simulator:** Preview estimated tax changes without saving each preview to history.
+- **AI tax advisor:** Built-in general guidance works without an API key; an optional OpenAI-compatible provider can be configured server-side.
+- **Calculation history:** Saved calculations are stored in SQLite.
+- **PDF reports:** Generate a downloadable report from a saved calculation.
+- **Eligibility and assumption notices:** Highlights supported assumptions and selected unsupported or user-verified inputs.
+- **Health and rules endpoints:** Check application status and view the configured rules and their status.
+
+## Technologies
+
+| Area | Technology |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript |
+| Charts | Chart.js |
+| Backend | Python 3, Flask |
+| Tax calculation | Modular Python tax engine |
+| Database | SQLite |
+| PDF generation | ReportLab |
+| Tests | Python `unittest` |
+
+## Project Structure
+
+```text
+tax/
+├── app.py                         # Flask application and HTTP routes
+├── database.py                    # SQLite connection and persistence helpers
+├── requirements.txt               # Python dependencies
+├── README.md
+├── .gitignore
+├── tax_engine/
+│   ├── __init__.py
+│   ├── calculator.py              # Input validation and regime calculations
+│   └── rules.py                   # Configurable rules and financial years
+├── services/
+│   ├── __init__.py
+│   └── advisor.py                 # Built-in and optional AI advisor
+├── templates/
+│   └── index.html                 # Dashboard and application interface
+├── static/
+│   ├── css/style.css              # Responsive styling
+│   └── js/app.js                  # Frontend behavior and API requests
+├── tests/
+│   └── test_app.py                # Backend and route tests
+├── instance/
+│   └── taxwise.sqlite3            # Local SQLite database (created at runtime)
+└── Project_Documentation/
+    ├── Workflow.md
+    ├── PRD.md
+    └── Technical_Architecture.md
+```
+
+## Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or later
+- `pip`
+- A modern web browser
+
+### Windows PowerShell
+
+Open PowerShell in the project root and run:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+```
+
+If the Python launcher `py` is unavailable, create the environment with:
+
+```powershell
+python -m venv .venv
+```
+
+## Run the Flask Application
+
+With the virtual environment activated, start the development server:
+
+```powershell
 python app.py
 ```
 
-Open <http://127.0.0.1:5000>. On systems where `py` is unavailable, use `python -m venv .venv` for the first command.
+Open <http://127.0.0.1:5000> in a browser. Calculation history is stored in `instance/taxwise.sqlite3`. The server is intended for local development and demonstration, not production deployment.
 
-Calculation history is written to `instance/taxwise.sqlite3`. Reset on-screen estimate state with the reset button; saved calculation history is intentionally retained.
+### Optional AI Advisor Configuration
 
-## Optional AI provider
+The advisor uses built-in general guidance when no provider is configured. To enable the optional OpenAI-compatible service, set `OPENAI_API_KEY` in the environment where Flask runs. Optional settings are `OPENAI_BASE_URL` and `OPENAI_MODEL`. Keep credentials out of source files and version control. When enabled, advisor questions and the current estimate may be sent to the configured provider; the tax engine itself remains independent of the AI model.
 
-Without any environment variables, the advisor uses built-in general educational guidance. To opt in to an OpenAI-compatible chat-completions API, set `OPENAI_API_KEY` in your local shell. Optional settings are `OPENAI_BASE_URL` and `OPENAI_MODEL` (defaults to the standard OpenAI chat-completions URL and `gpt-4o-mini`). Do not put credentials in source files or commit them. When configured, advisor questions and the current estimate are sent to that provider; otherwise the application makes no AI-provider request. Provider failures are reported in the interface.
+## API Overview
 
-## Routes
-
-| Method | Path | Purpose |
+| Method | Route | Purpose |
 | --- | --- | --- |
-| GET | `/` | Application dashboard |
-| POST | `/api/calculate` | Calculate and save a tax estimate |
-| POST | `/api/preview` | Calculate without saving (used by the simulator) |
-| POST | `/api/advisor` | Ask the built-in or optional AI advisor |
-| GET | `/api/history` | Read saved calculation history |
-| GET | `/api/report/<id>` | Download a PDF for a saved calculation |
-| GET | `/api/rules?financial_year=FY%202025-26` | Read the configured rules and their status |
-| GET | `/api/health` | Health check |
+| `GET` | `/` | Render the dashboard |
+| `POST` | `/api/calculate` | Calculate and save an estimate |
+| `POST` | `/api/preview` | Calculate a preview without saving history |
+| `POST` | `/api/advisor` | Request general advisor guidance |
+| `GET` | `/api/history` | Retrieve saved calculations |
+| `GET` | `/api/report/<id>` | Download a PDF for a saved calculation |
+| `GET` | `/api/rules` | Retrieve configured rule information |
+| `GET` | `/api/health` | Check application and database status |
 
-## Tests
+## Run Tests
+
+From the project root:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-The tests cover slab calculations, rebate and surcharge marginal relief, deduction validation, the calculation/history/PDF routes, simulator preview behavior, advisor fallback, health check, and input errors.
+## Tax Calculation Limitations and Disclaimer
+
+- Tax rules, including slabs, rebates, cess, surcharge, and deduction limits, are kept in `tax_engine/rules.py`. The configured FY 2025–26 rules are **demo rules pending official verification**. FY 2026–27 is explicitly an **unverified demo placeholder**. Results are not represented as official calculations.
+- The calculator is scoped to a resident individual under 60 with salary income. It does not model every income type, tax credit, taxpayer status, or individual eligibility scenario.
+- HRA eligibility is not independently calculated or validated. Users must verify their own eligibility and supporting records.
+- 80D inputs use the configured non-senior self/family assumptions; parent premiums and senior-citizen limits are outside the model.
+- Employer NPS contributions under 80CCD(2) are not modeled.
+- Where both 80C and NPS 80CCD(1B) are claimed, users must confirm that the entered contributions are distinct. The application cannot verify supporting documents or independently detect a misdeclared overlap.
+- Estimates and recommendations are for educational planning only. Verify current law and personal eligibility with official sources or a qualified tax professional before making financial decisions or filing a return.
+
+## Project Documentation
+
+- [Workflow](Project_Documentation/Workflow.md) — user journey and application workflow.
+- [Product Requirements Document](Project_Documentation/PRD.md) — objectives, scope, and requirements.
+- [Technical Architecture](Project_Documentation/Technical_Architecture.md) — modules, data flow, and technology architecture.
