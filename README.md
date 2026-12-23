@@ -27,6 +27,7 @@ Taxpayers may find it difficult to compare tax regimes, understand the effect of
 - **AI tax advisor:** Built-in general guidance works without an API key; an optional OpenAI-compatible provider can be configured server-side.
 - **Calculation history:** Saved calculations are stored in SQLite.
 - **PDF reports:** Generate a downloadable report from a saved calculation.
+- **Android PWA support:** Installable app manifest, branded icons, a root-scoped service worker, and an offline fallback page.
 - **Eligibility and assumption notices:** Highlights supported assumptions and selected unsupported or user-verified inputs.
 - **Health and rules endpoints:** Check application status and view the configured rules and their status.
 
@@ -62,7 +63,11 @@ tax/
 │   └── index.html                 # Dashboard and application interface
 ├── static/
 │   ├── css/style.css              # Responsive styling
-│   └── js/app.js                  # Frontend behavior and API requests
+│   ├── js/app.js                  # Frontend behavior and API requests
+│   ├── manifest.json              # PWA name, display mode, colors, and icons
+│   ├── service-worker.js          # Safe static-asset caching and offline fallback
+│   ├── offline.html               # Network-unavailable page
+│   └── icons/                     # 192×192 and 512×512 PWA icons
 ├── tests/
 │   └── test_app.py                # Backend and route tests
 ├── instance/
@@ -107,6 +112,10 @@ python app.py
 ```
 
 Open <http://127.0.0.1:5000> in a browser. Calculation history is stored in `instance/taxwise.sqlite3`. The server is intended for local development and demonstration, not production deployment.
+
+### Install as an Android PWA
+
+Deploy or serve the application over HTTPS, then open its URL in Android Chrome and use the browser’s install option. The manifest and icons provide the install identity; the service worker caches local static assets and displays an offline page when navigation cannot reach the server. Tax calculations, advisor requests, history, and PDF reports still require a connection to the Flask application. Render deployments should use HTTPS and a Gunicorn start command such as `gunicorn app:app`.
 
 ### Optional AI Advisor Configuration
 

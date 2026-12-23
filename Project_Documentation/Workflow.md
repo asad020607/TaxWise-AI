@@ -65,6 +65,10 @@ PDF generation requires ReportLab, which is listed in `requirements.txt`. A requ
 
 The reset control clears the current form, result cards, chart, and simulator state in the browser. It does not delete saved SQLite history. Existing reports remain available through the history panel.
 
+### Install and offline behavior
+
+When deployed over HTTPS, the application can be installed from a supported Android browser using its web-app manifest and 192×192/512×512 icons. The root-scoped service worker caches local static assets and the standalone offline fallback page. On a network failure during page navigation, the user sees that fallback with a prompt to reconnect. Tax calculations, saved history, advisor requests, and PDF reports still require the Flask server; those API responses are deliberately not cached.
+
 ## Validation and feedback
 
 - The eligibility text under the deduction fields is an informational planning note; it does not block calculation.

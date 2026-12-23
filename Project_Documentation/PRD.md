@@ -41,6 +41,7 @@ The product is not designed as a tax-return filing platform, a professional tax-
 - A slider-based 80C/NPS preview that uses the calculation engine without saving a history row.
 - General advisor guidance that works without credentials, with an optional OpenAI-compatible provider.
 - Locally persisted calculation history and downloadable PDF reports for saved calculations.
+- An installable PWA manifest, Android icon assets, service-worker registration, static-asset caching, and an offline navigation fallback.
 - Homepage, calculation, preview, advisor, history, rules, report, and health routes.
 - Illustrative demo data, a reset of current browser state, and user-facing validation and error messages.
 
@@ -89,6 +90,10 @@ Expose health and configured-rules endpoints. Identify the selected financial ye
 
 Clear the current browser form/results while retaining saved calculation history.
 
+### FR-9: PWA installation and offline fallback
+
+Provide a valid web-app manifest, app icons, HTTPS-compatible service-worker registration, and a fallback page for navigation while offline. Cache only local static resources; calculation, advisor, history, and report APIs remain network-dependent and are not cached.
+
 ## 5. Non-functional requirements
 
 - **Accuracy and transparency:** Tax is computed deterministically; rules and unsupported scenarios are visible. Never present unverified tables as official.
@@ -99,6 +104,7 @@ Clear the current browser form/results while retaining saved calculation history
 - **Reliability:** Invalid requests return explicit errors; simulator previews do not mutate history; report requests for unknown calculation IDs return not found.
 - **Performance:** Typical calculations and local database queries should complete interactively without external AI calls.
 - **Accessibility:** Use semantic forms, labels, keyboard-operable controls, and visible result/error states.
+- **Progressive enhancement:** PWA installation and cached static assets must not replace or interfere with the existing Flask application or its API-backed features.
 
 ### Deployment boundary
 

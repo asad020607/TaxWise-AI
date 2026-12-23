@@ -9,6 +9,8 @@ Browser
   ├── templates/index.html (served by Flask)
   ├── static/css/style.css
   ├── static/js/app.js ── Chart.js (CDN)
+  ├── static/manifest.json ── app metadata and icons
+  └── service worker ── static cache and offline navigation fallback
   └── JSON / PDF requests
         ↓
 Flask application (app.py)
@@ -37,7 +39,7 @@ Flask application (app.py)
 
 ### `app.py`
 
-Creates the Flask app, initializes the database, renders the homepage, defines API routes, and generates PDF reports. Calculation errors become HTTP 400 responses; advisor-provider failures are logged and returned as explicit service errors.
+Creates the Flask app, initializes the database, renders the homepage, serves the service worker at `/service-worker.js` with root scope, defines API routes, and generates PDF reports. Calculation errors become HTTP 400 responses; advisor-provider failures are logged and returned as explicit service errors.
 
 ### `tax_engine/rules.py`
 
@@ -88,13 +90,20 @@ Defines the navy/violet fintech theme, cards, layouts, animations, form controls
 
 ### `static/js/app.js`
 
-Builds API request payloads from the form, provides client-side checks for the under-60 confirmation and conditional NPS/80C confirmation, posts calculations and previews, draws Chart.js results, updates the simulator, appends advisor messages safely as text, loads history, opens PDF reports, and resets current UI state.
+Builds API request payloads from the form, registers `/service-worker.js`, provides client-side checks for the under-60 confirmation and conditional NPS/80C confirmation, posts calculations and previews, draws Chart.js results, updates the simulator, appends advisor messages safely as text, loads history, opens PDF reports, and resets current UI state.
 
-## 5. API and data flow
+## 5. Progressive Web App behavior
+
+`static/manifest.json` declares the application name, short name, root start URL and scope, standalone display mode, colors, and 192×192/512×512 PNG icons. The template links the manifest and icon assets. `app.py` serves `static/service-worker.js` at the origin root and sets `Service-Worker-Allowed: /`, allowing the worker to control the dashboard rather than only the `/static/` path.
+
+The worker pre-caches the local CSS, JavaScript, manifest, icons, and `static/offline.html`. Static same-origin GET requests use cache-first behavior with successful network responses cached for later use. Page navigations use network-first behavior and fall back to the offline page. API requests and PDF reports are excluded from caching so saved or changing user data is not stored by the service worker. Calculations and other backend-dependent features require connectivity to Flask.
+
+## 6. API and data flow
 
 | Method | Route | Behavior |
 | --- | --- | --- |
 | GET | `/` | Render dashboard with supported years |
+| GET | `/service-worker.js` | Serve root-scoped PWA service worker |
 | POST | `/api/calculate` | Validate, calculate, save to SQLite, and return result |
 | POST | `/api/preview` | Validate and calculate without saving (simulator) |
 | POST | `/api/advisor` | Return built-in or optional provider guidance |
@@ -114,21 +123,22 @@ Builds API request payloads from the form, provides client-side checks for the u
 - Report requests require an existing integer calculation ID.
 - The health route reports application status, database connectivity, and configured years. The rules route returns a selected ruleset or a validation error for an unsupported year.
 
-## 6. Persistence and external services
+## 7. Persistence and external services
 
 Only successful `/api/calculate` submissions create history rows. Reset affects browser state and does not delete database history. The advisor does not contact an external service unless `OPENAI_API_KEY` is configured; when enabled, the advisor question and supplied estimate context are sent to the configured provider. The provider key stays server-side.
 
 Chart.js and the selected web fonts are loaded by the browser from external CDNs. The Flask application serves the core HTML, CSS, JavaScript, and API locally, but chart rendering and those fonts may depend on network access. The tax engine and PDF route do not depend on the advisor provider.
 
-## 7. Runtime and verification
+## 8. Runtime and verification
 
-Install dependencies with `python -m pip install -r requirements.txt` and start locally with `python app.py`. The test suite is run with `python -m unittest discover -s tests -v`. The project has no account/authentication layer; the default configuration is intended for local demonstration, not public multi-user deployment.
+Install dependencies with `python -m pip install -r requirements.txt` and start locally with `python app.py`. For Render, deploy over HTTPS and use a WSGI start command such as `gunicorn app:app`. The PWA install flow requires a secure context; localhost is treated as secure for local testing. The test suite is run with `python -m unittest discover -s tests -v`. The project has no account/authentication layer; the default configuration is intended for local demonstration, not public multi-user deployment.
 
-## 8. Architecture constraints and limitations
+## 9. Architecture constraints and limitations
 
 - Tax tables are not automatically fetched or verified. The frontend and reports must retain their demo/unverified status until official rule maintenance is implemented.
 - The engine’s supported profile is narrow: resident individual under 60 and salary-only estimate.
 - Aggregate deduction inputs cannot prove eligibility or detect source-document overlap; the separate-contribution checkbox is a user attestation.
 - The optional AI service can provide general guidance but must never become the source of calculated tax values.
 - Chart.js is loaded from a CDN, so chart rendering requires access to that asset; core calculation and backend routes are local.
+- The service worker only provides an offline fallback and cached local static assets; it does not make the tax calculator or other API-backed features available offline.
 - There is no authentication or per-user data partitioning. The default development server and SQLite setup are for local demonstration and are not configured as a hardened public service.

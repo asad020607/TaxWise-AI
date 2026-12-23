@@ -2,6 +2,13 @@
   const $ = (selector) => document.querySelector(selector);
   const form = $("#calculatorForm");
   const state = { result: null, chart: null, previewTimer: null };
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+        console.error("TaxWise AI service worker registration failed:", error);
+      });
+    });
+  }
   const money = (amount) => new Intl.NumberFormat("en-IN", {
     style: "currency", currency: "INR", maximumFractionDigits: 0,
   }).format(Number(amount || 0));

@@ -133,6 +133,7 @@ class TaxWiseTests(unittest.TestCase):
     def test_homepage_and_invalid_calculation_response(self):
         homepage = self.client.get("/")
         self.assertEqual(homepage.status_code, 200)
+        self.assertIn(b'rel="manifest"', homepage.data)
         self.assertIn(b"UNVERIFIED PLACEHOLDER", homepage.data)
         self.assertIn(b"this does not block calculation", homepage.data)
         future_rules = self.client.get("/api/rules?financial_year=FY%202026-27").get_json()
@@ -144,6 +145,34 @@ class TaxWiseTests(unittest.TestCase):
         response = self.client.post("/api/calculate", json={"annual_income": -1, "under_60": True})
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.get_json())
+
+    def test_pwa_manifest_service_worker_and_offline_fallback(self):
+        manifest = self.client.get("/static/manifest.json")
+        self.assertEqual(manifest.status_code, 200)
+        manifest_data = manifest.get_json()
+        manifest.close()
+        self.assertEqual(manifest_data["name"], "TaxWise AI")
+        self.assertEqual(manifest_data["short_name"], "TaxWise")
+        self.assertEqual(manifest_data["display"], "standalone")
+        self.assertEqual(manifest_data["start_url"], "/")
+        self.assertEqual(len(manifest_data["icons"]), 2)
+
+        service_worker = self.client.get("/service-worker.js")
+        self.assertEqual(service_worker.status_code, 200)
+        self.assertEqual(service_worker.headers["Service-Worker-Allowed"], "/")
+        self.assertIn(b"OFFLINE_URL", service_worker.data)
+        self.assertNotIn(b"/api/", service_worker.data)
+        service_worker.close()
+
+        offline = self.client.get("/static/offline.html")
+        self.assertEqual(offline.status_code, 200)
+        self.assertIn(b"You\xe2\x80\x99re offline", offline.data)
+        offline.close()
+        for icon in ("taxwise-192.png", "taxwise-512.png"):
+            response = self.client.get(f"/static/icons/{icon}")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data[:8], b"\x89PNG\r\n\x1a\n")
+            response.close()
 
 
 if __name__ == "__main__":

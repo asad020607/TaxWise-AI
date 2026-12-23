@@ -2,7 +2,7 @@ import os
 import json
 from datetime import datetime, timezone
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, render_template, request, send_file, send_from_directory
 from io import BytesIO
 
 from database import get_calculation, get_db, init_db, list_calculations
@@ -25,6 +25,15 @@ def create_app(test_config=None):
     @app.get("/")
     def home():
         return render_template("index.html", years=supported_years())
+
+    @app.get("/service-worker.js")
+    def service_worker():
+        response = send_from_directory(
+            app.static_folder, "service-worker.js", mimetype="application/javascript"
+        )
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
     @app.post("/api/calculate")
     def calculate():
